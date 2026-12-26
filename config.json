@@ -1,0 +1,10 @@
+{
+  "productName": "RadarFeeGuard",
+  "demandId": 69,
+  "proPriceUsd": 19,
+  "currency": "USD",
+  "checkoutUrl": "",
+  "unlockPrefix": "RADAR-PRO-",
+  "cutoffDate": "2027-01-22",
+  "proZipName": "radarfeeguard-pro-offline-v1.zip"
+}

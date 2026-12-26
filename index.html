@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <title>RadarFeeGuard — Offline Stripe Radar Jan 22, 2027 Fee Modeler &amp; Sigma Rename Auditor</title>
+  <meta name="description" content="Model Stripe Radar's Jan 22, 2027 transition (Standard, Plus, Pro vs free Radar Lite) with editable per-transaction fees, audit Sigma SQL for 3 renamed Radar fee line items, and check LPM/Billing opt-out dates 100% offline.">
+  <meta property="og:title" content="RadarFeeGuard — Offline Stripe Radar Jan 22, 2027 Fee Modeler &amp; Sigma Rename Auditor">
+  <meta property="og:description" content="Model Stripe Radar's Jan 22, 2027 transition (Standard, Plus, Pro vs free Radar Lite) with editable per-transaction fees, audit Sigma SQL for 3 renamed Radar fee line items, and check LPM/Billing opt-out dates 100% offline.">
+  <meta property="og:image" content="assets/og-image.png">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="brand">
+        <span>RadarFeeGuard</span>
+        <span class="badge">Jan 22, 2027 Cutoff</span>
+        <span class="badge ok">100% Offline &bull; Zero Upload</span>
+      </div>
+      <div class="small">Strict CSP <code>connect-src 'none'</code> &bull; Runs locally in your browser</div>
+    </div>
+
+    <h1>Audit Your Stripe Radar Jan 22, 2027 Pricing Change &amp; Sigma Queries Offline</h1>
+    <p class="lead">
+      For standard-pricing accounts using Radar or Radar for Fraud Teams before <strong>2026-07-29</strong>, new pricing begins <strong>2027-01-22</strong>.
+      Legacy Radar accounts continue on <strong>Radar Standard</strong> after the free trial, while legacy Radar for Fraud Teams accounts auto-move to <strong>Radar Plus</strong>.
+      Simulate costs with your own notice's per-screened-transaction rate, separate the <strong>Radar Lite</strong> switch from the <strong>LPM / Billing renewal</strong> Support opt-out, and scan Sigma SQL or CSV scripts for all 3 renamed Stripe fee labels locally.
+    </p>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tab-sim">1. Cutoff &amp; Cost Simulator</button>
+      <button class="tab-btn" data-tab="tab-scan">2. Sigma SQL &amp; CSV Fee-Rename Scanner</button>
+      <button class="tab-btn" data-tab="tab-optout">3. LPM / Billing Opt-Out &amp; Checklist</button>
+      <button class="tab-btn" data-tab="tab-pro">4. Pro Offline Pack ($19)</button>
+    </div>
+
+    <section id="tab-sim" class="tab-panel active">
+      <div class="card">
+        <h2>Step 1: Account Cohort &amp; Editable Notice Rate</h2>
+        <div class="grid grid-3">
+          <div>
+            <label for="accountType">Stripe Account Type</label>
+            <select id="accountType">
+              <option value="merchant">Merchant (Standard $10 / Plus $14 / Pro $20 mo base)</option>
+              <option value="platform">Platform (Standard $20 / Plus $44 / Pro $70 mo base)</option>
+            </select>
+          </div>
+          <div>
+            <label for="legacyPlan">Pre-2026-07-29 Radar Plan (Standard Pricing)</label>
+            <select id="legacyPlan">
+              <option value="radar_standard_legacy">Legacy Radar (on Radar Standard free trial since Jul 29)</option>
+              <option value="fraud_teams_legacy">Legacy Radar for Fraud Teams (auto-moves to Radar Plus)</option>
+              <option value="custom_other">Custom / IC+ / Unsure</option>
+            </select>
+          </div>
+          <div>
+            <label for="lpmCohort">LPM &amp; Billing Renewal Notice Cohort</label>
+            <select id="lpmCohort">
+              <option value="oct_2026_notice">Received Oct 2026 notice (starts 2027-01-22; Support opt-out before Jan 22)</option>
+              <option value="earlier_notice">Received earlier notice (already active 2026-10-21; opt-out closed)</option>
+              <option value="none">Cards only / No LPM or Billing renewals</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-4" style="margin-top:14px;">
+          <div>
+            <label for="cardTx">Monthly Card Payments</label>
+            <input id="cardTx" type="number" min="0" value="4000">
+          </div>
+          <div>
+            <label for="lpmTx">Monthly Local Payment Methods (LPM)</label>
+            <input id="lpmTx" type="number" min="0" value="600">
+          </div>
+          <div>
+            <label for="renewalTx">Monthly Billing Renewals</label>
+            <input id="renewalTx" type="number" min="0" value="1200">
+          </div>
+          <div>
+            <label for="ratePerScreen">Your Notice's Per-Screened-Tx Rate (Editable)</label>
+            <div style="display:flex; gap:6px;">
+              <input id="currencySym" type="text" value="$" style="width:62px;" aria-label="Currency symbol">
+              <input id="ratePerScreen" type="number" min="0" step="0.01" value="0.05">
+            </div>
+            <div class="small">Enter the exact rate from your Stripe notice (e.g., CA$0.07 in a Canadian notice; merchant-reported $0.05–$0.07 is not a single universal global rate).</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input id="includeLpmRenewals" type="checkbox" checked style="width:auto;">
+            <span>Include LPM &amp; Stripe Billing renewals in screened transaction volume (uncheck if opted out via Stripe Support)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="alert warn">
+          <strong id="transitionHeadline"></strong>
+          <div id="transitionDetail" style="margin-top:6px;"></div>
+        </div>
+        <div class="alert ok">
+          <strong>Radar Lite Path:</strong> <span id="transitionLite"></span>
+        </div>
+        <div class="alert danger">
+          <strong>LPM / Billing Renewal Screening (Separate from Radar Lite):</strong> <span id="transitionLpm"></span>
+        </div>
+
+        <div class="grid grid-4" style="margin-top:14px;">
+          <div class="stat"><div class="k">Monthly Screened Volume</div><div class="v" id="statScreened">0</div></div>
+          <div class="stat"><div class="k">Jan 22 Default Monthly</div><div class="v" id="statDefaultMonthly">$0.00</div></div>
+          <div class="stat"><div class="k">Jan 22 Default Annual</div><div class="v" id="statDefaultAnnual">$0.00</div></div>
+          <div class="stat"><div class="k">Max Annual Savings on Lite</div><div class="v" id="statLiteSavings">$0.00</div></div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Radar Tier</th>
+              <th>Official Base / Mo</th>
+              <th>Screened Tx Variable / Mo</th>
+              <th>Est. Monthly Total</th>
+              <th>Est. Annual Total</th>
+            </tr>
+          </thead>
+          <tbody id="costTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-scan" class="tab-panel">
+      <div class="card">
+        <h2>Step 2: Offline Sigma SQL, CSV &amp; ERP Fee-Rename Scanner</h2>
+        <p class="muted">
+          Stripe renamed three Radar fee line items:
+          <code>Radar for Platforms Account Features</code> &rarr; <strong><code>Radar Active Account Fee</code></strong>;
+          <code>Radar - usage fee</code> &amp; <code>Radar for Fraud Teams - transaction fee</code> &rarr; both merge into <strong><code>Radar Screened Transaction Fee</code></strong>.
+          Drop your Sigma SQL, balance CSV, or reconciliation scripts below to catch hard-coded strings locally.
+        </p>
+
+        <div class="grid grid-2">
+          <div>
+            <label for="fileInput">Upload Local .sql / .csv / .js / .py / .json Files (Zero Upload)</label>
+            <input id="fileInput" type="file" multiple accept=".sql,.csv,.txt,.js,.ts,.py,.json,.md">
+            <div class="small" id="fileCountNote" style="margin-top:6px;">No local files staged yet.</div>
+          </div>
+          <div>
+            <label>Or Load a Synthetic Sample (example.invalid)</label>
+            <div class="btn-row" style="margin-top:0;">
+              <button class="secondary" id="btnSampleSql" type="button">Load Sigma SQL Sample</button>
+              <button class="secondary" id="btnSampleCsv" type="button">Load Balance CSV Sample</button>
+              <button class="secondary" id="btnSampleJs" type="button">Load Platform ETL Sample</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <label for="pasteCode">Paste SQL / CSV / Script Snippet</label>
+          <textarea id="pasteCode" placeholder="Paste your Stripe Sigma SQL query or accounting script here..."></textarea>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnScan" type="button">Scan Offline Now</button>
+          <button class="secondary" id="btnExportCsv" type="button">Export Findings CSV (Free: top 5)</button>
+          <button class="secondary" id="btnExportBrief" type="button">Export CFO Brief .md (Pro)</button>
+          <button class="secondary" id="btnExportIcs" type="button">Export Jan 22 .ics Calendar (Pro)</button>
+        </div>
+
+        <div id="scanSummary" style="margin-top:14px;"></div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Location</th>
+              <th>Deprecated Fee Label</th>
+              <th>New Stripe Fee Label</th>
+              <th>Matched Line</th>
+            </tr>
+          </thead>
+          <tbody id="scanTableBody"></tbody>
+        </table>
+
+        <h3 style="margin-top:18px;">Auto-Patched Preview</h3>
+        <pre id="patchedPreview"></pre>
+      </div>
+    </section>
+
+    <section id="tab-optout" class="tab-panel">
+      <div class="card">
+        <h2>Step 3: Two Separate Actions Before Jan 22, 2027</h2>
+        <div class="grid grid-2">
+          <div class="alert ok">
+            <h3>Action A — Dashboard 1-Click Switch to Radar Lite</h3>
+            <p class="small">Applies to standard-pricing accounts that want to keep free card-payment fraud protection instead of paying for Radar Standard (from legacy Radar) or Radar Plus (from legacy Radar for Fraud Teams) after 2027-01-22.</p>
+          </div>
+          <div class="alert warn">
+            <h3>Action B — Contact Stripe Support for LPM / Billing Renewal Opt-Out</h3>
+            <p class="small">Switching to Radar Lite does <strong>not</strong> opt you out of newly included payment method screening. If you received the <strong>October 2026 notice</strong>, contact Stripe Support before <strong>2027-01-22</strong>. (If you received the earlier notice, screening started <strong>2026-10-21</strong> and that opt-out deadline already closed.)</p>
+          </div>
+        </div>
+        <h3>Ready-to-Send Stripe Support Opt-Out Draft</h3>
+        <pre id="supportDraft"></pre>
+      </div>
+    </section>
+
+    <section id="tab-pro" class="tab-panel">
+      <div class="pro-box">
+        <h2>RadarFeeGuard Pro Offline Pack — $19 One-Time</h2>
+        <p class="muted">
+          Includes a standalone 100% offline ZIP bundle pre-unlocked for multi-file batch Sigma SQL &amp; ERP scanning, unlimited CSV export, executive CFO/Finance Markdown migration brief, and the Jan 22, 2027 <code>.ics</code> calendar reminder (T-14d &amp; T-3d alarms).
+        </p>
+        <div id="proStatus" style="margin-bottom:12px;"><span class="badge">Free Mode Active</span></div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; max-width:460px;">
+          <input id="proCode" type="text" placeholder="Enter unlock code (RADAR-PRO-XXXX)" style="flex:1;">
+          <button id="btnUnlock" type="button">Unlock Pro</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <strong>Disclaimer:</strong> RadarFeeGuard is an independent, 100% offline utility not affiliated with Stripe, Inc. Official monthly base prices reflect Stripe's published Radar pricing page (Merchant: Standard $10 / Plus $14 / Pro $20; Platform: Standard $20 / Plus $44 / Pro $70; Radar Lite $0 on standard payments pricing). Per-screened-transaction rates vary by region and contract—always enter the exact figure from your Stripe notice or Dashboard.
+    </footer>
+  </div>
+  <script src="assets/affiliates.js"></script>
+  <script src="assets/radarfeeguard.js"></script>
+</body>
+</html>
