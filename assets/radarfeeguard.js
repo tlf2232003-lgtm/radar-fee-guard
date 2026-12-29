@@ -2,7 +2,7 @@
   'use strict';
 
   const STATE = {
-    isPro: false,
+    isPro: (typeof window !== "undefined" && !!window.RADAR_FEE_GUARD_CONFIG && window.RADAR_FEE_GUARD_CONFIG.offlinePro === true),
     proPriceUsd: 19,
     checkoutUrl: '',
     unlockPrefix: 'RADAR-PRO-',
@@ -377,20 +377,6 @@
     el('patchedPreview').textContent = res.patchedFiles.map((pf) => '-- FILE: ' + pf.name + ' (' + pf.matches + ' replacements)\n' + pf.patchedText).join('\n\n');
   }
 
-  function unlockPro(code) {
-    const clean = (code || '').trim().toUpperCase();
-    if (clean.startsWith(STATE.unlockPrefix) && clean.length >= STATE.unlockPrefix.length + 4) {
-      STATE.isPro = true;
-      if (typeof document !== 'undefined') {
-        el('proStatus').innerHTML = '<span class="badge ok">PRO UNLOCKED</span> Batch multi-file scan, full CSV, Markdown brief &amp; .ics calendar enabled.';
-      }
-      return true;
-    }
-    if (typeof document !== 'undefined') {
-      el('proStatus').innerHTML = '<span class="badge danger">Invalid code</span> Expected format: <code>RADAR-PRO-XXXX</code>';
-    }
-    return false;
-  }
 
   function initDom() {
     if (typeof document === 'undefined') return;
@@ -449,7 +435,7 @@
 
     el('btnExportBrief').addEventListener('click', () => {
       if (!STATE.isPro) {
-        alert('Unlock RadarFeeGuard Pro (RADAR-PRO-XXXX) to export the full CFO/Finance Markdown migration brief.');
+        alert('Unlock RadarFeeGuard Pro (offline package) to export the full CFO/Finance Markdown migration brief.');
         return;
       }
       const cls = classifyTransition(el('accountType').value, el('legacyPlan').value, el('lpmCohort').value);
@@ -471,24 +457,51 @@
 
     el('btnExportIcs').addEventListener('click', () => {
       if (!STATE.isPro) {
-        alert('Unlock RadarFeeGuard Pro (RADAR-PRO-XXXX) to export the Jan 22, 2027 .ics calendar reminder.');
+        alert('Unlock RadarFeeGuard Pro (offline package) to export the Jan 22, 2027 .ics calendar reminder.');
         return;
       }
       downloadBlob('stripe-radar-jan22-2027-cutoff.ics', generateIcs(), 'text/calendar;charset=utf-8');
     });
 
-    el('btnUnlock').addEventListener('click', () => unlockPro(el('proCode').value));
 
-    if (STATE.isPro) {
-      el('proStatus').innerHTML = '<span class="badge ok">PRO OFFLINE EDITION</span> All batch exports, Markdown brief &amp; .ics calendar pre-unlocked.';
-    }
 
     renderAll();
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { BASE_MONTHLY, FEE_RENAMES, SAMPLES, classifyTransition, simulateCosts, scanTextsForLegacyFees, generateIcs, unlockPro, STATE };
+    module.exports = { BASE_MONTHLY, FEE_RENAMES, SAMPLES, classifyTransition, simulateCosts, scanTextsForLegacyFees, generateIcs,  STATE };
   } else {
     window.addEventListener('DOMContentLoaded', initDom);
   }
+})();
+
+;(function () {
+  function renderProPurchase() {
+    var cfg = window.RADAR_FEE_GUARD_CONFIG || {};
+    var box = document.getElementById("pro-purchase");
+    if (!box) return;
+    var price = cfg.proPriceLabel || ("$" + (cfg.proPriceUsd || cfg.priceUsd));
+    if (!/one[ -]?time/i.test(price)) price += " one-time";
+    document.getElementById("pro-purchase-price").textContent = price;
+    var target = document.getElementById("pro-checkout");
+    target.textContent = "";
+    var url = typeof cfg.checkoutUrl === "string" ? cfg.checkoutUrl.trim() : "";
+    if (url && /^https:\/\//i.test(url)) {
+      var link = document.createElement("a");
+      link.id = "pro-get-link";
+      link.className = "btn";
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Get Pro";
+      target.appendChild(link);
+    } else {
+      target.textContent = "Coming soon on SellApp";
+    }
+    if (cfg.offlinePro === true) {
+      target.textContent = "You are using the Pro offline package.";
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", renderProPurchase);
+  else renderProPurchase();
 })();
